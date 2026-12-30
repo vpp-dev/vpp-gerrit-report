@@ -31,16 +31,17 @@ def get_changes_from_gerrit(project, branch):
     URL = "https://gerrit.fd.io/r"
     request = f"/changes/?q=project:{project}+status:open+branch:{branch}+-is:wip&o=LABELS&o=CURRENT_REVISION&o=CURRENT_FILES&o=DETAILED_ACCOUNTS&o=CHECK&o=SUBMITTABLE"
     changes = getjson(URL, request)
+    if not changes:
+        return []
     last = changes[-1]
     batch_count = 500  # gerrit returns at most 500 entries at a time
-    try:
-        while last["_more_changes"] == True:
-            remaining = getjson(URL, f"{request}&S={batch_count}")
-            changes += remaining
-            last = remaining[-1]
-            batch_count += 500  # gerrit returns at most 500 entries at a time
-    except:
-        pass
+    while last.get("_more_changes"):
+        remaining = getjson(URL, f"{request}&S={batch_count}")
+        if not remaining:
+            break
+        changes += remaining
+        last = remaining[-1]
+        batch_count += 500  # gerrit returns at most 500 entries at a time
     return changes
 
 
